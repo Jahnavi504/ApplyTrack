@@ -1,0 +1,11 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const Application = require('../models/Application');
+const auth = require('../middleware/auth');
+const router = express.Router();
+router.use(auth);
+router.get('/', async (req, res, next) => { try { res.json(await Application.find({ userId: req.user._id }).sort({ createdAt: -1 })); } catch (e) { next(e); } });
+router.post('/', async (req, res, next) => { try { const { company, role } = req.body; if (!company || !role) return res.status(400).json({ message: 'Company and role are required.' }); const item = await Application.create({ ...req.body, userId: req.user._id, studentName: req.user.name }); res.status(201).json(item); } catch (e) { next(e); } });
+router.put('/:id', async (req, res, next) => { try { if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid application id.' }); const { userId, _id, ...safe } = req.body; const item = await Application.findOneAndUpdate({ _id: req.params.id, userId: req.user._id }, safe, { new: true, runValidators: true }); if (!item) return res.status(404).json({ message: 'Application not found.' }); res.json(item); } catch (e) { next(e); } });
+router.delete('/:id', async (req, res, next) => { try { const item = await Application.findOneAndDelete({ _id: req.params.id, userId: req.user._id }); if (!item) return res.status(404).json({ message: 'Application not found.' }); res.json({ message: 'Application deleted.' }); } catch (e) { next(e); } });
+module.exports = router;

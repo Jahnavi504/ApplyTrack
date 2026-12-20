@@ -1,0 +1,13 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const WorkspaceItem = require('../models/WorkspaceItem');
+const auth = require('../middleware/auth');
+const router = express.Router();
+const allowed = new Set(['timeline', 'preparation', 'planner', 'interview', 'profile', 'settings']);
+router.use(auth);
+router.param('section', (req, res, next, section) => { if (!allowed.has(section)) return res.status(400).json({ message: 'Unknown workspace section.' }); req.section = section; next(); });
+router.get('/:section', async (req, res, next) => { try { res.json(await WorkspaceItem.find({ userId: req.user._id, section: req.section }).sort({ updatedAt: -1 })); } catch (e) { next(e); } });
+router.post('/:section', async (req, res, next) => { try { const title = String(req.body.title || '').trim(); if (!title) return res.status(400).json({ message: 'A title is required.' }); const item = await WorkspaceItem.create({ userId: req.user._id, section: req.section, title, data: req.body.data || {} }); res.status(201).json(item); } catch (e) { next(e); } });
+router.put('/:section/:id', async (req, res, next) => { try { if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid item id.' }); const update = {}; if (req.body.title !== undefined) update.title = String(req.body.title).trim(); if (req.body.data !== undefined) update.data = req.body.data; const item = await WorkspaceItem.findOneAndUpdate({ _id: req.params.id, userId: req.user._id, section: req.section }, update, { new: true, runValidators: true }); if (!item) return res.status(404).json({ message: 'Item not found.' }); res.json(item); } catch (e) { next(e); } });
+router.delete('/:section/:id', async (req, res, next) => { try { if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid item id.' }); const item = await WorkspaceItem.findOneAndDelete({ _id: req.params.id, userId: req.user._id, section: req.section }); if (!item) return res.status(404).json({ message: 'Item not found.' }); res.json({ message: 'Deleted.' }); } catch (e) { next(e); } });
+module.exports = router;

@@ -1,0 +1,18 @@
+import axios from 'axios';
+const API = axios.create({ baseURL: 'http://localhost:5000/api', headers: { 'Content-Type': 'application/json' } });
+API.interceptors.request.use(config => { const token = localStorage.getItem('applytrack_token'); if (token) config.headers.Authorization = `Bearer ${token}`; return config; });
+export const register = async payload => (await API.post('/auth/register', payload)).data;
+export const login = async payload => (await API.post('/auth/login', payload)).data;
+export const getMe = async () => (await API.get('/auth/me')).data;
+export const updateProfile = async profile => (await API.put('/auth/profile', profile)).data;
+export const changePassword = async payload => (await API.put('/auth/password', payload)).data;
+export const updatePreferences = async payload => (await API.put('/auth/preferences', payload)).data;
+export const getApplications = async () => (await API.get('/applications')).data;
+export const saveApplication = async application => (await API.post('/applications', application)).data;
+export const updateApplication = async (id, updates) => (await API.put(`/applications/${id}`, updates)).data;
+export const deleteApplication = async id => (await API.delete(`/applications/${id}`)).data;
+export const getWorkspaceItems = async section => (await API.get(`/workspace/${section}`)).data;
+export const createWorkspaceItem = async (section, payload) => (await API.post(`/workspace/${section}`, payload)).data;
+export const updateWorkspaceItem = async (section, id, payload) => (await API.put(`/workspace/${section}/${id}`, payload)).data;
+export const deleteWorkspaceItem = async (section, id) => (await API.delete(`/workspace/${section}/${id}`)).data;
+export default API;
